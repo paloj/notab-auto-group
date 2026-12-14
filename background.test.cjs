@@ -44,6 +44,7 @@ function setup() {
       }
     },
     tabGroups: {
+      onUpdated: event(),
       onRemoved: event(),
       query: async ({ windowId, title }) => groups.filter(g => g.windowId === windowId && (!title || g.title === title)),
       update: async (id, props) => Object.assign(groups.find(g => g.id === id), props)
@@ -236,4 +237,38 @@ test('existing lone managed tabs are repaired on startup, other groups are untou
     await h.tick();
     assert.equal(h.tabs[0].groupId, title === 'NOTAB' ? -1 : 10);
   }
+});
+
+test('collapsed NOTAB leaves fallback tab outside and groups it after expansion', async () => {
+  const h = setup();
+  h.tabs[0].groupId = 10;
+  h.tabs[1].pinned = false;
+  h.tabs[1].active = true;
+  h.groups.push({ id: 10, windowId: 1, title: 'NOTAB', color: 'grey', collapsed: true });
+  h.chrome.tabs.onCreated.fire(h.tabs[1]);
+  await h.tick();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.tabs[1].groupId, -1);
+  assert.equal(h.groups[0].collapsed, true);
+  h.groups[0].collapsed = false;
+  h.chrome.tabGroups.onUpdated.fire(h.groups[0]);
+  await h.tick();
+  assert.deepEqual(Array.from(h.calls[0].tabIds), [100]);
+});
+
+test('collapse during an in-flight scan prevents grouping from a stale snapshot', async () => {
+  const h = setup();
+  h.groups.push({ id: 10, windowId: 1, title: 'NOTAB', color: 'grey', collapsed: false });
+  let release;
+  const query = h.chrome.tabs.query;
+  h.chrome.tabs.query = () => new Promise(resolve => { release = resolve; });
+  h.chrome.tabs.onCreated.fire(h.tabs[0]);
+  await h.tick();
+  h.groups[0].collapsed = true;
+  h.chrome.tabGroups.onUpdated.fire(h.groups[0]);
+  h.chrome.tabs.query = query;
+  release(h.tabs);
+  await h.flush();
+  await h.tick();
+  assert.equal(h.calls.length, 0);
 });

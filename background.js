@@ -59,7 +59,7 @@ async function scan(windowId, state) {
       if (!current()) return;
       if (groups.some(group => group.id === state.pendingGroup)) {
         await chrome.tabGroups.update(state.pendingGroup, {
-          title: settings.name, color: settings.color, collapsed: false
+          title: settings.name, color: settings.color
         });
       }
       state.pendingGroup = null;
@@ -88,6 +88,10 @@ async function scan(windowId, state) {
       }
       return;
     }
+    // Adding an active tab to a collapsed group can expand it again. Leave
+    // tabs outside until the user expands the destination group, including
+    // the browser's fallback new tab when every group is collapsed.
+    if (groups.length && groups[0].collapsed) return;
     const tabIds = tabs.filter(isGroupable).map(tab => tab.id);
     if (!tabIds.length) return;
     if (groups.length) {
@@ -97,7 +101,7 @@ async function scan(windowId, state) {
       state.pendingGroup = groupId;
       if (!current()) return;
       await chrome.tabGroups.update(groupId, {
-        title: settings.name, color: settings.color, collapsed: false
+        title: settings.name, color: settings.color
       });
       state.pendingGroup = null;
     }
@@ -171,6 +175,9 @@ chrome.tabs.onRemoved.addListener((tabId, info) => {
 // Removal is not a request to recreate a group. Manual ungrouping is covered
 // by tabs.onUpdated; closure only postpones already queued work.
 chrome.tabGroups.onRemoved.addListener(group => pauseForRemoval(group.windowId));
+// Invalidate scans when collapse state changes and pick up deferred tabs
+// when the group is expanded. Metadata updates also settle through the queue.
+chrome.tabGroups.onUpdated.addListener(group => schedule(group.windowId));
 chrome.windows.onRemoved.addListener(stopWindow);
 
 chrome.storage.onChanged.addListener((changes, area) => {
