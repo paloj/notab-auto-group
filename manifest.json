@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "NOTAB Auto Group",
+  "version": "0.1.0",
+  "description": "Automatically moves ungrouped top-row tabs into a tab group named NOTAB.",
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "minimum_chrome_version": "89",
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
+  "action": {
+    "default_popup": "options.html",
+    "default_title": "NOTAB settings"
+  }
+}

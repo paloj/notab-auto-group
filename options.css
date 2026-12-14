@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; min-width: 300px; }
+main { padding: 24px; max-width: 380px; }
+h1 { margin: 0 0 8px; font-size: 20px; }
+p { font-size: 13px; line-height: 1.5; opacity: .8; }
+fieldset { border: 0; padding: 0; margin: 20px 0 0; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+input, select, button { box-sizing: border-box; width: 100%; font: inherit; border-radius: 6px; padding: 9px 10px; }
+input, select { margin-bottom: 16px; border: 1px solid #888; background: Canvas; color: CanvasText; }
+button { border: 0; background: #315fd5; color: white; cursor: pointer; }
+button:disabled { opacity: .5; cursor: wait; }
+:focus-visible { outline: 2px solid #739eff; outline-offset: 3px; }
+#status { min-height: 20px; margin-bottom: 0; }
