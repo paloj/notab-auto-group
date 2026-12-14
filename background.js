@@ -79,6 +79,15 @@ async function scan(windowId, state) {
     // Read tabs immediately before mutation, rather than retrying stale tab IDs.
     const tabs = await chrome.tabs.query({ windowId, windowType: "normal" });
     if (!current()) return;
+    // Keep the last tab outside our group so its close button can close the window.
+    // Never ungroup a lone tab belonging to a user-created group.
+    if (tabs.length <= 1) {
+      const tab = tabs[0];
+      if (tab && tab.id !== undefined && groups.some(group => group.id === tab.groupId)) {
+        await chrome.tabs.ungroup([tab.id]);
+      }
+      return;
+    }
     const tabIds = tabs.filter(isGroupable).map(tab => tab.id);
     if (!tabIds.length) return;
     if (groups.length) {
@@ -148,10 +157,16 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.groupId === -1 || changeInfo.pinned === false) schedule(tab.windowId);
 });
 chrome.tabs.onAttached.addListener((tabId, info) => schedule(info.newWindowId));
-chrome.tabs.onDetached.addListener((tabId, info) => pauseForRemoval(info.oldWindowId));
+chrome.tabs.onDetached.addListener((tabId, info) => {
+  schedule(info.oldWindowId);
+  pauseForRemoval(info.oldWindowId);
+});
 chrome.tabs.onRemoved.addListener((tabId, info) => {
   if (info.isWindowClosing) stopWindow(info.windowId);
-  else pauseForRemoval(info.windowId);
+  else {
+    schedule(info.windowId);
+    pauseForRemoval(info.windowId);
+  }
 });
 // Removal is not a request to recreate a group. Manual ungrouping is covered
 // by tabs.onUpdated; closure only postpones already queued work.

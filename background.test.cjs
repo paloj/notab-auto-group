@@ -8,7 +8,7 @@ function setup() {
   const timers = new Map();
   const event = () => ({ addListener(fn) { this.fire = fn; } });
   const calls = [];
-  let tabs = [{ id: 1, windowId: 1, groupId: -1, pinned: false }];
+  let tabs = [{ id: 1, windowId: 1, groupId: -1, pinned: false }, { id: 100, windowId: 1, groupId: -1, pinned: true }];
   const groups = [];
   let savedSettings;
   const chrome = {
@@ -29,6 +29,12 @@ function setup() {
       onCreated: event(), onUpdated: event(), onAttached: event(),
       onDetached: event(), onRemoved: event(),
       query: async ({ windowId }) => tabs.filter(t => t.windowId === windowId),
+      ungroup: async ids => {
+        for (const tab of tabs.filter(tab => ids.includes(tab.id))) {
+          tab.groupId = -1;
+          chrome.tabs.onUpdated.fire(tab.id, { groupId: -1 }, tab);
+        }
+      },
       group: async options => {
         calls.push(options);
         const id = options.groupId ?? 10;
@@ -120,7 +126,7 @@ test('failed group naming retries without creating another group', async () => {
 
 test('closing one window cancels its pending work without affecting another', async () => {
   const h = setup();
-  h.tabs.push({ id: 2, windowId: 2, groupId: -1 });
+  h.tabs.push({ id: 2, windowId: 2, groupId: -1 }, { id: 101, windowId: 2, groupId: -1, pinned: true });
   h.chrome.tabs.onCreated.fire({ windowId: 1 });
   h.chrome.tabs.onCreated.fire({ windowId: 2 });
   h.chrome.tabs.onRemoved.fire(1, { windowId: 1, isWindowClosing: true });
@@ -181,4 +187,53 @@ test('invalid saved settings fall back to defaults', async () => {
   await h.tick();
   assert.equal(h.groups[0].title, 'NOTAB');
   assert.equal(h.groups[0].color, 'grey');
+});
+
+test('dragged-out lone tab stays ungrouped; adding a second tab enables grouping', async () => {
+  const h = setup();
+  h.tabs.splice(1);
+  h.chrome.tabs.onAttached.fire(1, { newWindowId: 1 });
+  await h.tick();
+  assert.equal(h.calls.length, 0);
+  h.tabs.push({ id: 2, windowId: 1, groupId: -1 });
+  h.chrome.tabs.onCreated.fire(h.tabs[1]);
+  await h.tick();
+  assert.deepEqual(Array.from(h.calls[0].tabIds), [1, 2]);
+});
+
+for (const event of ['close', 'detach']) {
+  test(`last managed tab is ungrouped after another tab ${event}`, async () => {
+    const h = setup();
+    h.chrome.tabs.onCreated.fire(h.tabs[0]);
+    await h.tick();
+    h.tabs.splice(1);
+    if (event === 'close') h.chrome.tabs.onRemoved.fire(100, { windowId: 1, isWindowClosing: false });
+    else h.chrome.tabs.onDetached.fire(100, { oldWindowId: 1 });
+    await h.tick();
+    assert.equal(h.tabs[0].groupId, -1);
+    await h.tick();
+    assert.equal(h.calls.length, 1);
+  });
+}
+
+test('a browser-created replacement lone tab is not regrouped', async () => {
+  const h = setup();
+  h.tabs.splice(0, h.tabs.length, { id: 9, windowId: 1, groupId: -1 });
+  h.chrome.tabs.onCreated.fire(h.tabs[0]);
+  h.chrome.tabGroups.onRemoved.fire({ windowId: 1 });
+  await h.tick();
+  assert.equal(h.calls.length, 0);
+});
+
+test('existing lone managed tabs are repaired on startup, other groups are untouched', async () => {
+  for (const title of ['NOTAB', 'Work']) {
+    const h = setup();
+    h.tabs.splice(1);
+    h.tabs[0].groupId = 10;
+    h.groups.push({ id: 10, windowId: 1, title, color: 'grey' });
+    h.chrome.runtime.onStartup.fire();
+    await h.flush();
+    await h.tick();
+    assert.equal(h.tabs[0].groupId, title === 'NOTAB' ? -1 : 10);
+  }
 });

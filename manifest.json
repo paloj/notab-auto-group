@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NOTAB Auto Group",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Automatically moves ungrouped top-row tabs into a tab group named NOTAB.",
   "permissions": [
     "tabs",
