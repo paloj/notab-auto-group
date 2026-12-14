@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NOTAB Auto Group",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Automatically moves ungrouped top-row tabs into a tab group named NOTAB.",
   "permissions": [
     "tabs",
@@ -19,5 +19,8 @@
   "action": {
     "default_popup": "options.html",
     "default_title": "NOTAB settings"
-  }
+  },
+  "host_permissions": [
+    "https://raw.githubusercontent.com/*"
+  ]
 }

@@ -6,6 +6,7 @@
   <title>NOTAB settings</title>
   <link rel="stylesheet" href="options.css">
   <script src="settings.js" defer></script>
+  <script src="updates.js" defer></script>
   <script src="options.js" defer></script>
 </head>
 <body>
@@ -28,6 +29,18 @@
       </fieldset>
       <p id="status" role="status" aria-live="polite"></p>
     </form>
+    <section class="updates" aria-labelledby="updates-title">
+      <h2 id="updates-title">Updates</h2>
+      <p id="installed-version"></p>
+      <p id="update-status" role="status" aria-live="polite"></p>
+      <button id="check-updates" type="button">Check for updates</button>
+      <div id="update-instructions" hidden>
+        <p>In your extension folder, run this PowerShell command:</p>
+        <code>.\update.ps1</code>
+        <p>Then open your browser's Extensions page and click Reload on NOTAB Auto Group. Your settings are kept.</p>
+      </div>
+      <p><a href="https://github.com/paloj/notab-auto-group" target="_blank" rel="noopener noreferrer">View on GitHub</a></p>
+    </section>
   </main>
 </body>
 </html>

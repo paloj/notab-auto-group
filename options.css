@@ -11,3 +11,8 @@ button { border: 0; background: #315fd5; color: white; cursor: pointer; }
 button:disabled { opacity: .5; cursor: wait; }
 :focus-visible { outline: 2px solid #739eff; outline-offset: 3px; }
 #status { min-height: 20px; margin-bottom: 0; }
+.updates { border-top: 1px solid #8886; margin-top: 20px; padding-top: 16px; }
+h2 { font-size: 16px; margin: 0; }
+a { color: LinkText; }
+code { display: block; padding: 10px; background: #8882; border-radius: 6px; font-size: 13px; }
+#update-status[data-available] { font-weight: 600; opacity: 1; }
